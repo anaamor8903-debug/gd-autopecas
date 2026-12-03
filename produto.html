@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>G&D Autopeças - Detalhes do Produto</title>
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -12,34 +13,180 @@
     </header>
 
     <main class="container">
-        <div class="product-detail-grid">
+
+  <div id="mensagemProduto">
+            Carregando informações do produto...
+        </div>
+
+
+
+        <div class="product-detail-grid" id="detalhesProduto" style="display: none;">
+          
             <div class="detail-image">
-                <img src="assets/img/disco-freio.png" alt="Kit freio dianteiro">
-            </div>
-            <div>
-                <small>G&D / CÓD. GD-FR001</small>
-                <h1 style="font-size: 32px; margin: 8px 0;">Kit freio dianteiro G&D Essencial</h1>
-                <p style="color:#555; margin-bottom: 16px;">★★★★★ 4,9 • 32 avaliações</p>
-                <p style="margin-bottom: 20px;">Segurança na frenagem, confiança no caminho. Discos e pastilhas para renovar o seu sistema de freios.</p>
-                
+              
+                 <img id="imagemProduto" src="" alt="">
+           </div>
+                    
+                 <div>
+                  <small id="codigoProduto"></small>
+
+                  <h1 id="nomeProduto" style="font-size: 32px; margin: 8px 0;"></h1>
+
+                <p style="color:#555; margin-bottom: 16px;">
+                    Produto G&D Autopeças
+                </p>
+
+                <p id="descricaoProduto" style="margin-bottom: 20px;"></p>
+
                 <div class="vehicle-banner">
-                    <span><strong>✓ Compatível com seu veículo:</strong> Volkswagen Gol G5 • 2014 • 1.0</span>
+                    <span id="compatibilidadeProduto"></span>
                 </div>
 
-                <p style="color: green; font-size: 13px; font-weight: 600;">Em estoque • Pronto para envio</p>
-                <p class="price" style="font-size: 36px;">R$ 349,90</p>
-                <p style="font-size: 13px; color: #666; margin-bottom: 20px;">Em até 3x sem juros no cartão</p>
+                <p style="color: green; font-size: 13px; font-weight: 600;">
+                    Consulte a disponibilidade em nossa loja.
+                </p>
 
-                <a href="checkout.html" class="btn-lime" style="width: 100%; text-align: center; padding: 16px;">Comprar este kit →</a>
+                <p class="price" id="precoProduto"
+                   style="font-size: 36px;"></p>
+
+                <p style="font-size: 13px; color: #666; margin-bottom: 20px;">
+                    Consulte as condições de pagamento.
+                </p>
+
+                <a id="botaoComprar" href="checkout.html"
+                   class="btn-lime"
+                   style="width: 100%; text-align: center; padding: 16px;">
+                    Comprar este produto →
+                </a>
             </div>
+
         </div>
 
-        <div class="specs-box">
-            <div><small>Aplicação</small><p><strong>Gol G5 • 1.0 • 2009–2016</strong></p></div>
-            <div><small>Conteúdo do kit</small><p><strong>2 discos + 4 pastilhas</strong></p></div>
-            <div><small>Posição</small><p><strong>Eixo dianteiro</strong></p></div>
-            <div><small>Garantia</small><p><strong>90 dias contra defeitos</strong></p></div>
+        <div class="specs-box" id="especificacoesProduto"
+             style="display: none;">
+
+            <div>
+                <small>Veículo</small>
+                <p><strong id="veiculoProduto"></strong></p>
+            </div>
+
+            <div>
+                <small>Categoria</small>
+                <p><strong id="categoriaProduto"></strong></p>
+            </div>
+
+            <div>
+                <small>Código</small>
+                <p><strong id="codigoEspecificacao"></strong></p>
+            </div>
+
+            <div>
+                <small>Preço</small>
+                <p><strong id="precoEspecificacao"></strong></p>
+            </div>
+
         </div>
+
     </main>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+
+        const mensagem = document.getElementById('mensagemProduto');
+        const detalhes = document.getElementById('detalhesProduto');
+        const especificacoes = document.getElementById('especificacoesProduto');
+
+        // 1. Captura o ID recebido pela URL
+        const parametros = new URLSearchParams(window.location.search);
+        const idProduto = parametros.get('id');
+
+        if (!idProduto) {
+            mensagem.textContent = 'Nenhum produto foi selecionado.';
+            return;
+        }
+
+        // 2. Busca os produtos na API
+        try {
+
+            const resposta = await fetch('/api/produtos');
+
+            if (!resposta.ok) {
+                throw new Error('Erro ao consultar a API.');
+            }
+
+            const dados = await resposta.json();
+
+            // 3. Localiza o produto selecionado
+            const produto = dados.produtos.find(
+                item => String(item.id) === String(idProduto)
+            );
+
+            if (!produto) {
+                mensagem.textContent = 'Produto não encontrado.';
+                return;
+            }
+
+            // 4. Formata o preço
+            const precoFormatado = Number(produto.preco).toLocaleString(
+                'pt-BR',
+                {
+                    style: 'currency',
+                    currency: 'BRL'
+                }
+            );
+
+            // 5. Preenche as informações na página
+            document.getElementById('imagemProduto').src = produto.imagem;
+            document.getElementById('imagemProduto').alt = produto.nome;
+
+            document.getElementById('codigoProduto').textContent =
+                'G&D / CÓD. ' + produto.codigo;
+
+            document.getElementById('nomeProduto').textContent =
+                produto.nome;
+
+            document.getElementById('descricaoProduto').textContent =
+                'Confira as informações deste produto e sua aplicação antes da compra.';
+
+            document.getElementById('compatibilidadeProduto').textContent =
+                '✓ Linha: ' + (produto.veiculo || produto.linha);
+
+            document.getElementById('precoProduto').textContent =
+                precoFormatado;
+
+            document.getElementById('veiculoProduto').textContent =
+                produto.veiculo || produto.linha;
+
+            document.getElementById('categoriaProduto').textContent =
+                produto.categoria;
+
+            document.getElementById('codigoEspecificacao').textContent =
+                produto.codigo;
+
+            document.getElementById('precoEspecificacao').textContent =
+                precoFormatado;
+
+            // 6. Encaminha o produto selecionado para o checkout
+            document.getElementById('botaoComprar').href =
+                'checkout.html?id=' + encodeURIComponent(produto.id);
+
+            // 7. Exibe a página
+            mensagem.style.display = 'none';
+            detalhes.style.display = 'grid';
+            especificacoes.style.display = 'grid';
+
+            document.title = produto.nome + ' - G&D Autopeças';
+
+        } catch (erro) {
+
+            console.error('Erro ao carregar produto:', erro);
+
+            mensagem.textContent =
+                'Não foi possível carregar o produto. Verifique se o servidor está ligado.';
+        }
+
+    });
+    </script>
+
 </body>
 </html>
