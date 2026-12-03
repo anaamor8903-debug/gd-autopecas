@@ -2,18 +2,29 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+
     <title>G&D Autopeças - Finalizar Compra</title>
+
+
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
+
+
+
+
+
 <body>
     <header class="header">
         <div class="logo">G&D <span>AUTOPEÇAS</span></div>
-        <a href="produto.html" class="btn-outline">← Voltar ao produto</a>
+        <a href="catalogo.html" class="btn-outline">← Voltar ao catálogo</a>
     </header>
 
     <main class="container">
         <h1 class="page-title">Falta pouco para seguir em frente.</h1>
-        <p class="page-subtitle">Revise seus dados e confirme a compra com segurança.</p>
+        <p class="page-subtitle">Revise seus dados e confirme o pedido.</p>
 
         <div class="checkout-steps">
             <span style="color:#C4FF33;">✓ Produto escolhido</span>
@@ -21,41 +32,232 @@
             <span style="color:#888;">03 Confirmação</span>
         </div>
 
-        <div class="checkout-grid">
-            <div class="card-box">
-                <h3>01 Dados de entrega</h3><br>
-                <div class="form-row">
-                    <div class="form-group"><label>Nome completo</label><input type="text" value="Marina Silva"></div>
-                    <div class="form-group"><label>E-mail</label><input type="email" value="marina@example.com"></div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group"><label>CEP</label><input type="text" value="13010-000"></div>
-                    <div class="form-group"><label>Endereço</label><input type="text" value="Rua Exemplo, 120"></div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group"><label>Complemento</label><input type="text" value="Apartamento 12"></div>
-                    <div class="form-group"><label>Cidade / Estado</label><input type="text" value="Campinas / SP"></div>
+
+
+        <form id="checkoutForm">
+            <div class="checkout-grid">
+
+                <div class="card-box">
+                    <h3>01 Dados de entrega</h3><br>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="nome">Nome completo</label>
+                            <input type="text" id="nome" name="nome"
+                                placeholder="Digite seu nome" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">E-mail</label>
+                            <input type="email" id="email" name="email"
+                                placeholder="Digite seu e-mail" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="cep">CEP</label>
+                            <input type="text" id="cep" name="cep"
+                                placeholder="00000-000" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="endereco">Endereço</label>
+                            <input type="text" id="endereco" name="endereco"
+                                placeholder="Rua, número e bairro" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="complemento">Complemento</label>
+                            <input type="text" id="complemento" name="complemento"
+                                placeholder="Apartamento, casa etc.">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="cidade">Cidade / Estado</label>
+                            <input type="text" id="cidade" name="cidade"
+                                placeholder="Cidade / UF" required>
+                        </div>
+                    </div>
+
+                    <h3 style="margin-top:24px;">02 Pagamento</h3>
+
+                    <div class="payment-option">
+                        <strong>Pagamento demonstrativo</strong>
+                        <p style="font-size:13px; margin-top:4px;">
+                            Nesta versão, o pagamento é apenas ilustrativo.
+                        </p>
+                    </div>
                 </div>
 
-                <h3 style="margin-top:24px;">02 Pagamento</h3>
-                <div class="payment-option">
-                    <strong>● Cartão de crédito •••• 4242</strong>
-                    <p style="font-size:13px; margin-top:4px;">1x de R$ 369,80 • Sem juros</p>
-                </div>
-            </div>
+                <div class="card-box">
+                    <h3>Seu pedido</h3><br>
 
-            <div class="card-box">
-                <h3>Seu pedido</h3><br>
-                <p><strong>Kit freio dianteiro G&D Essencial</strong></p>
-                <small>Gol G5 • 2014 • 1.0 | Qtd: 1 kit</small>
-                <hr style="margin: 16px 0; border: 0; border-top: 1px solid #EEE;">
-                <p style="display:flex; justify-content:space-between;"><span>Produtos</span><span>R$ 349,90</span></p>
-                <p style="display:flex; justify-content:space-between; margin: 8px 0;"><span>Frete</span><span>R$ 19,90</span></p>
-                <hr style="margin: 16px 0; border: 0; border-top: 1px solid #EEE;">
-                <p style="display:flex; justify-content:space-between; font-size:22px; font-weight:800;"><span>Total</span><span>R$ 369,80</span></p><br>
-                <a href="sucesso.html" class="btn-lime" style="width:100%; text-align:center;">Confirmar pedido →</a>
+                    <p id="produtoNome">
+                        Carregando produto...
+                    </p>
+
+                    <small id="produtoCodigo"></small>
+
+                    <hr style="margin:16px 0; border:0; border-top:1px solid #EEE;">
+
+                    <p style="display:flex; justify-content:space-between;">
+                        <span>Produtos</span>
+                        <span id="produtoPreco">R$ 0,00</span>
+                    </p>
+
+                    <p style="display:flex; justify-content:space-between; margin:8px 0;">
+                        <span>Frete</span>
+                        <span id="frete">R$ 19,90</span>
+                    </p>
+
+                    <hr style="margin:16px 0; border:0; border-top:1px solid #EEE;">
+
+                    <p style="display:flex; justify-content:space-between; font-size:22px; font-weight:800;">
+                        <span>Total</span>
+                        <span id="totalPedido">R$ 0,00</span>
+                    </p>
+
+                    <br>
+
+                    <button type="submit" class="btn-lime"
+                        style="width:100%; text-align:center; border:none; cursor:pointer;">
+                        Confirmar pedido →
+                    </button>
+
+                    <p id="mensagemCheckout" style="margin-top:12px;"></p>
+                </div>
+
             </div>
-        </div>
+        </form>
+
+
+
+
     </main>
+
+
+<script>
+    const FRETE = 19.90;
+
+    const produtoId = new URLSearchParams(window.location.search).get('id');
+
+    let produtoSelecionado = null;
+    let valorTotal = 0;
+
+    const formulario = document.getElementById('checkoutForm');
+    const mensagem = document.getElementById('mensagemCheckout');
+
+    function formatarMoeda(valor) {
+        return Number(valor).toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL'
+        });
+    }
+
+    async function carregarProduto() {
+        try {
+            if (!produtoId) {
+                throw new Error('Produto não informado. Volte ao catálogo e escolha um produto.');
+            }
+
+            const resposta = await fetch('/api/produtos');
+
+            if (!resposta.ok) {
+                throw new Error('Não foi possível consultar os produtos.');
+            }
+
+            const dados = await resposta.json();
+
+            produtoSelecionado = dados.produtos.find(
+                produto => String(produto.id) === String(produtoId)
+            );
+
+            if (!produtoSelecionado) {
+                throw new Error('Produto não encontrado.');
+            }
+
+            valorTotal = Number(produtoSelecionado.preco) + FRETE;
+
+            document.getElementById('produtoNome').textContent =
+                produtoSelecionado.nome;
+
+            document.getElementById('produtoCodigo').textContent =
+                'Código: ' + produtoSelecionado.codigo;
+
+            document.getElementById('produtoPreco').textContent =
+                formatarMoeda(produtoSelecionado.preco);
+
+            document.getElementById('frete').textContent =
+                formatarMoeda(FRETE);
+
+            document.getElementById('totalPedido').textContent =
+                formatarMoeda(valorTotal);
+
+        } catch (erro) {
+            mensagem.textContent = erro.message;
+            mensagem.style.color = 'red';
+            formulario.querySelector('button[type="submit"]').disabled = true;
+        }
+    }
+
+    formulario.addEventListener('submit', async function(event) {
+        event.preventDefault();
+
+        if (!produtoSelecionado) {
+            mensagem.textContent = 'Nenhum produto foi carregado.';
+            mensagem.style.color = 'red';
+            return;
+        }
+
+        const nome = document.getElementById('nome').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const cep = document.getElementById('cep').value.trim();
+        const endereco = document.getElementById('endereco').value.trim();
+        const complemento = document.getElementById('complemento').value.trim();
+        const cidade = document.getElementById('cidade').value.trim();
+
+        const enderecoCompleto = [
+            endereco,
+            complemento,
+            'CEP: ' + cep,
+            cidade
+        ].filter(Boolean).join(', ');
+
+        const pedido = {
+            nome_cliente: nome,
+            email: email,
+            endereco: enderecoCompleto,
+            valor_total: valorTotal
+        };
+
+        try {
+            const resposta = await fetch('/api/pedidos', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(pedido)
+            });
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok) {
+                throw new Error(resultado.erro || 'Erro ao salvar o pedido.');
+            }
+
+            window.location.href =
+                'sucesso.html?pedido=' + resultado.pedido_id;
+
+        } catch (erro) {
+            mensagem.textContent = erro.message;
+            mensagem.style.color = 'red';
+        }
+    });
+
+    carregarProduto();
+</script>
 </body>
 </html>
