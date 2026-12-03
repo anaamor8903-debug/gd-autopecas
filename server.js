@@ -125,6 +125,34 @@ app.post('/api/pedidos', (req, res) => {
     });
 });
 
+
+
+app.get('/api/pedidos/:id', (req, res) => {
+    const { id } = req.params;
+
+    const sql = `
+        SELECT id, nome_cliente, email, endereco, valor_total, status
+        FROM pedidos
+        WHERE id = ?
+    `;
+
+    db.get(sql, [id], (err, pedido) => {
+        if (err) {
+            return res.status(500).json({ erro: err.message });
+        }
+
+        if (!pedido) {
+            return res.status(404).json({
+                erro: 'Pedido não encontrado.'
+            });
+        }
+
+        res.json(pedido);
+    });
+});
+
+
+
 // Iniciar o servidor
 app.listen(PORT, () => {
     console.log(`Servidor rodando em: http://localhost:${PORT}`);
