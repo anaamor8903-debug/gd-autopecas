@@ -113,16 +113,68 @@ app.get('/api/produtos', (req, res) => {
 });
 
 //  Rota API para salvar um novo pedido vindo da tela de checkout
+
 app.post('/api/pedidos', (req, res) => {
     const { nome_cliente, email, endereco, valor_total } = req.body;
-    const sql = `INSERT INTO pedidos (nome_cliente, email, endereco, valor_total) VALUES (?, ?, ?, ?)`;
 
-    db.run(sql, [nome_cliente, email, endereco, valor_total], function(err) {
-        if (err) {
-            return res.status(500).json({ erro: err.message });
+    // Validar campos obrigatórios
+    if (
+        !nome_cliente?.trim() ||
+        !email?.trim() ||
+        !endereco?.trim() ||
+        valor_total === undefined ||
+        valor_total === null
+    ) {
+        return res.status(400).json({
+            erro: 'Preencha todos os campos obrigatórios.'
+        });
+    }
+
+    // Validar e-mail
+    const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailValido.test(email.trim())) {
+        return res.status(400).json({
+            erro: 'Informe um e-mail válido.'
+        });
+    }
+
+    // Validar valor total
+    const total = Number(valor_total);
+
+    if (!Number.isFinite(total) || total <= 0) {
+        return res.status(400).json({
+            erro: 'O valor total do pedido é inválido.'
+        });
+    }
+
+    const sql = `
+        INSERT INTO pedidos
+        (nome_cliente, email, endereco, valor_total)
+        VALUES (?, ?, ?, ?)
+    `;
+
+    db.run(
+        sql,
+        [
+            nome_cliente.trim(),
+            email.trim(),
+            endereco.trim(),
+            total
+        ],
+        function(err) {
+            if (err) {
+                return res.status(500).json({
+                    erro: err.message
+                });
+            }
+
+            res.status(201).json({
+                mensagem: 'Pedido salvo com sucesso!',
+                pedido_id: this.lastID
+            });
         }
-        res.json({ mensagem: 'Pedido salvo com sucesso!', pedido_id: this.lastID });
-    });
+    );
 });
 
 
