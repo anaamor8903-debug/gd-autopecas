@@ -114,21 +114,85 @@ app.get('/api/produtos', (req, res) => {
 
 //  Rota API para salvar um novo pedido vindo da tela de checkout
 
+
 app.post('/api/pedidos', (req, res) => {
-    const { nome_cliente, email, endereco, valor_total } = req.body;
+    const { nome_cliente, email, endereco, produto_id } = req.body;
+
+    const FRETE = 19.90;
 
     // Validar campos obrigatórios
     if (
         !nome_cliente?.trim() ||
         !email?.trim() ||
         !endereco?.trim() ||
-        valor_total === undefined ||
-        valor_total === null
+        !produto_id
     ) {
         return res.status(400).json({
             erro: 'Preencha todos os campos obrigatórios.'
         });
     }
+
+    // Validar e-mail
+    const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailValido.test(email.trim())) {
+        return res.status(400).json({
+            erro: 'Informe um e-mail válido.'
+        });
+    }
+
+    // Consultar o preço do produto diretamente no banco
+    db.get(
+        'SELECT id, preco FROM produtos WHERE id = ?',
+        [produto_id],
+        (err, produto) => {
+            if (err) {
+                return res.status(500).json({
+                    erro: err.message
+                });
+            }
+
+            if (!produto) {
+                return res.status(404).json({
+                    erro: 'Produto não encontrado.'
+                });
+            }
+
+            // Calcular o total no servidor
+            const total = Number(produto.preco) + FRETE;
+
+            const sql = `
+                INSERT INTO pedidos
+                (nome_cliente, email, endereco, valor_total)
+                VALUES (?, ?, ?, ?)
+            `;
+
+            db.run(
+                sql,
+                [
+                    nome_cliente.trim(),
+                    email.trim(),
+                    endereco.trim(),
+                    total
+                ],
+                function(err) {
+                    if (err) {
+                        return res.status(500).json({
+                            erro: err.message
+                        });
+                    }
+
+                    res.status(201).json({
+                        mensagem: 'Pedido salvo com sucesso!',
+                        pedido_id: this.lastID,
+                        valor_total: total
+                    });
+                }
+            );
+        }
+    );
+});
+
 
     // Validar e-mail
     const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
