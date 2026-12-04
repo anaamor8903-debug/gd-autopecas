@@ -249,9 +249,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         link.textContent = 'Ver detalhes →';
 
         card.appendChild(conteudo);
-        card.appendChild(link);
+card.appendChild(link);
 
-        return card;
+// Botão para adicionar ao carrinho
+const botaoCarrinho = document.createElement('button');
+
+botaoCarrinho.className = 'btn-dark';
+botaoCarrinho.style.width = '100%';
+botaoCarrinho.style.marginTop = '8px';
+botaoCarrinho.textContent = 'Adicionar ao carrinho';
+
+botaoCarrinho.addEventListener('click', () => {
+    adicionarAoCarrinho(produto);
+});
+
+card.appendChild(botaoCarrinho);
+
+return card;
     }
 
     // 4. MOSTRA OS PRODUTOS NA TELA
@@ -407,6 +421,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 });
 </script>
-
+<script src="assets/js/carrinho.js"></script>
 </body>
 </html>

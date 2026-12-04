@@ -73,7 +73,14 @@ db.serialize(() => {
         valor_total REAL NOT NULL,
         status TEXT DEFAULT 'Em preparação'
     )`);
-
+// Tabela para armazenar os produtos de cada pedido
+db.run(`CREATE TABLE IF NOT EXISTS pedido_itens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pedido_id INTEGER NOT NULL,
+    produto_id INTEGER NOT NULL,
+    quantidade INTEGER NOT NULL,
+    preco_unitario REAL NOT NULL
+)`);
     
     db.get("SELECT COUNT(*) AS total FROM produtos", (err, row) => {
         if (err) {
@@ -115,24 +122,24 @@ app.get('/api/produtos', (req, res) => {
 //  Rota API para salvar um novo pedido vindo da tela de checkout
 
 
+
 app.post('/api/pedidos', (req, res) => {
-    const { nome_cliente, email, endereco, produto_id } = req.body;
+    const { nome_cliente, email, endereco, itens } = req.body;
 
     const FRETE = 19.90;
 
-    // Validar campos obrigatórios
     if (
         !nome_cliente?.trim() ||
         !email?.trim() ||
         !endereco?.trim() ||
-        !produto_id
+        !Array.isArray(itens) ||
+        itens.length === 0
     ) {
         return res.status(400).json({
-            erro: 'Preencha todos os campos obrigatórios.'
+            erro: 'Preencha todos os campos e informe os produtos.'
         });
     }
 
-    // Validar e-mail
     const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailValido.test(email.trim())) {
@@ -141,91 +148,187 @@ app.post('/api/pedidos', (req, res) => {
         });
     }
 
-    // Consultar o preço do produto diretamente no banco
-    db.get(
-        'SELECT id, preco FROM produtos WHERE id = ?',
-        [produto_id],
-        (err, produto) => {
+    const agrupados = new Map();
+
+    for (const item of itens) {
+        const produtoId = Number(item.produto_id);
+        const quantidade = Number(item.quantidade);
+
+        if (
+            !Number.isInteger(produtoId) || produtoId <= 0 ||
+            !Number.isInteger(quantidade) || quantidade <= 0
+        ) {
+            return res.status(400).json({
+                erro: 'Produto ou quantidade inválida.'
+            });
+        }
+
+        agrupados.set(
+            produtoId,
+            (agrupados.get(produtoId) || 0) + quantidade
+        );
+    }
+
+    const itensValidados = Array.from(
+        agrupados,
+        ([produto_id, quantidade]) => ({ produto_id, quantidade })
+    );
+
+    const ids = itensValidados.map(item => item.produto_id);
+    const parametros = ids.map(() => '?').join(',');
+
+    db.all(
+        `SELECT id, preco FROM produtos WHERE id IN (${parametros})`,
+        ids,
+        (err, produtos) => {
             if (err) {
-                return res.status(500).json({
-                    erro: err.message
-                });
+                return res.status(500).json({ erro: err.message });
             }
 
-            if (!produto) {
+            if (produtos.length !== ids.length) {
                 return res.status(404).json({
-                    erro: 'Produto não encontrado.'
+                    erro: 'Um ou mais produtos não foram encontrados.'
                 });
             }
 
-            // Calcular o total no servidor
-            const total = Number(produto.preco) + FRETE;
+            const itensComPreco = itensValidados.map(item => {
+                const produto = produtos.find(
+                    p => p.id === item.produto_id
+                );
 
-            const sql = `
-                INSERT INTO pedidos
-                (nome_cliente, email, endereco, valor_total)
-                VALUES (?, ?, ?, ?)
-            `;
+                return {
+                    ...item,
+                    preco_unitario: Number(produto.preco)
+                };
+            });
 
-            db.run(
-                sql,
-                [
-                    nome_cliente.trim(),
-                    email.trim(),
-                    endereco.trim(),
-                    total
-                ],
-                function(err) {
-                    if (err) {
-                        return res.status(500).json({
-                            erro: err.message
-                        });
-                    }
-
-                    res.status(201).json({
-                        mensagem: 'Pedido salvo com sucesso!',
-                        pedido_id: this.lastID,
-                        valor_total: total
-                    });
-                }
+            const subtotal = itensComPreco.reduce(
+                (total, item) =>
+                    total + item.preco_unitario * item.quantidade,
+                0
             );
+
+            const total = subtotal + FRETE;
+
+            db.run('BEGIN TRANSACTION', (err) => {
+                if (err) {
+                    return res.status(500).json({ erro: err.message });
+                }
+
+                db.run(
+                    `INSERT INTO pedidos
+                    (nome_cliente, email, endereco, valor_total)
+                    VALUES (?, ?, ?, ?)`,
+                    [
+                        nome_cliente.trim(),
+                        email.trim(),
+                        endereco.trim(),
+                        total
+                    ],
+                    function(err) {
+                        if (err) {
+                            return db.run('ROLLBACK', () => {
+                                res.status(500).json({ erro: err.message });
+                            });
+                        }
+
+                        const pedidoId = this.lastID;
+
+                        const stmt = db.prepare(
+                            `INSERT INTO pedido_itens
+                            (pedido_id, produto_id, quantidade, preco_unitario)
+                            VALUES (?, ?, ?, ?)`
+                        );
+
+                        let indice = 0;
+
+                        function inserirProximoItem() {
+                            if (indice >= itensComPreco.length) {
+                                return stmt.finalize((err) => {
+                                    if (err) {
+                                        return db.run('ROLLBACK', () => {
+                                            res.status(500).json({
+                                                erro: err.message
+                                            });
+                                        });
+                                    }
+
+                                    db.run('COMMIT', (err) => {
+                                        if (err) {
+                                            return db.run('ROLLBACK', () => {
+                                                res.status(500).json({
+                                                    erro: err.message
+                                                });
+                                            });
+                                        }
+
+                                        res.status(201).json({
+                                            mensagem: 'Pedido salvo com sucesso!',
+                                            pedido_id: pedidoId,
+                                            subtotal,
+                                            frete: FRETE,
+                                            valor_total: total
+                                        });
+                                    });
+                                });
+                            }
+
+                            const item = itensComPreco[indice];
+
+                            stmt.run(
+                                [
+                                    pedidoId,
+                                    item.produto_id,
+                                    item.quantidade,
+                                    item.preco_unitario
+                                ],
+                                (err) => {
+                                    if (err) {
+                                        return stmt.finalize(() => {
+                                            db.run('ROLLBACK', () => {
+                                                res.status(500).json({
+                                                    erro: err.message
+                                                });
+                                            });
+                                        });
+                                    }
+
+                                    indice++;
+                                    inserirProximoItem();
+                                }
+                            );
+                        }
+
+                        inserirProximoItem();
+                    }
+                );
+            });
         }
     );
 });
 
 
-    // Validar e-mail
-    const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Atualizar o status de um pedido
+app.put('/api/pedidos/:id/status', (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body;
 
-    if (!emailValido.test(email.trim())) {
+    const statusPermitidos = [
+        'Em preparação',
+        'Enviado',
+        'Concluído',
+        'Cancelado'
+    ];
+
+    if (!statusPermitidos.includes(status)) {
         return res.status(400).json({
-            erro: 'Informe um e-mail válido.'
+            erro: 'Status inválido.'
         });
     }
-
-    // Validar valor total
-    const total = Number(valor_total);
-
-    if (!Number.isFinite(total) || total <= 0) {
-        return res.status(400).json({
-            erro: 'O valor total do pedido é inválido.'
-        });
-    }
-
-    const sql = `
-        INSERT INTO pedidos
-        (nome_cliente, email, endereco, valor_total)
-        VALUES (?, ?, ?, ?)
-    `;
 
     db.run(
-        sql,
-        [
-            nome_cliente.trim(),
-            email.trim(),
-            endereco.trim(),
-            total
-        ],
+        'UPDATE pedidos SET status = ? WHERE id = ?',
+        [status, id],
         function(err) {
             if (err) {
                 return res.status(500).json({
@@ -233,40 +336,102 @@ app.post('/api/pedidos', (req, res) => {
                 });
             }
 
-            res.status(201).json({
-                mensagem: 'Pedido salvo com sucesso!',
-                pedido_id: this.lastID
+            if (this.changes === 0) {
+                return res.status(404).json({
+                    erro: 'Pedido não encontrado.'
+                });
+            }
+
+            res.json({
+                mensagem: 'Status atualizado com sucesso!'
             });
         }
     );
 });
 
-
-
-app.get('/api/pedidos/:id', (req, res) => {
-    const { id } = req.params;
-
+// Consultar todos os pedidos cadastrados
+app.get('/api/pedidos', (req, res) => {
     const sql = `
-        SELECT id, nome_cliente, email, endereco, valor_total, status
+        SELECT id, nome_cliente, email, endereco,
+               valor_total, status
         FROM pedidos
-        WHERE id = ?
+        ORDER BY id DESC
     `;
 
-    db.get(sql, [id], (err, pedido) => {
+    db.all(sql, [], (err, pedidos) => {
         if (err) {
-            return res.status(500).json({ erro: err.message });
-        }
-
-        if (!pedido) {
-            return res.status(404).json({
-                erro: 'Pedido não encontrado.'
+            return res.status(500).json({
+                erro: err.message
             });
         }
 
-        res.json(pedido);
+        res.json({
+            total: pedidos.length,
+            pedidos: pedidos
+        });
     });
 });
 
+
+// Consultar um pedido específico pelo ID
+
+app.get('/api/pedidos/:id', (req, res) => {
+    const pedidoId = req.params.id;
+
+    // Consultar os dados principais do pedido
+    db.get(
+        'SELECT * FROM pedidos WHERE id = ?',
+        [pedidoId],
+        (err, pedido) => {
+            if (err) {
+                return res.status(500).json({
+                    erro: err.message
+                });
+            }
+
+            if (!pedido) {
+                return res.status(404).json({
+                    erro: 'Pedido não encontrado.'
+                });
+            }
+
+            // Consultar os produtos do pedido
+            const sql = `
+                SELECT
+                    pedido_itens.produto_id,
+                    produtos.nome,
+                    produtos.codigo,
+                    pedido_itens.quantidade,
+                    pedido_itens.preco_unitario,
+                    (pedido_itens.quantidade * pedido_itens.preco_unitario) AS total_item
+                FROM pedido_itens
+                INNER JOIN produtos
+                    ON produtos.id = pedido_itens.produto_id
+                WHERE pedido_itens.pedido_id = ?
+            `;
+
+            db.all(sql, [pedidoId], (err, itens) => {
+                if (err) {
+                    return res.status(500).json({
+                        erro: err.message
+                    });
+                }
+
+                const subtotal = itens.reduce(
+                    (total, item) => total + Number(item.total_item),
+                    0
+                );
+
+                res.json({
+                    ...pedido,
+                    itens,
+                    subtotal,
+                    frete: Number(pedido.valor_total) - subtotal
+                });
+            });
+        }
+    );
+});
 
 
 // Iniciar o servidor

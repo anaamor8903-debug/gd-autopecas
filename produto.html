@@ -58,6 +58,11 @@
                    style="width: 100%; text-align: center; padding: 16px;">
                     Comprar este produto →
                 </a>
+                <button id="botaoAdicionarCarrinho"
+        class="btn-dark"
+        style="width: 100%; margin-top: 10px; padding: 16px;">
+    Adicionar ao carrinho
+</button>
             </div>
 
         </div>
@@ -169,7 +174,10 @@
             // 6. Encaminha o produto selecionado para o checkout
             document.getElementById('botaoComprar').href =
                 'checkout.html?id=' + encodeURIComponent(produto.id);
-
+document.getElementById('botaoAdicionarCarrinho')
+    .addEventListener('click', () => {
+        adicionarAoCarrinho(produto);
+    });
             // 7. Exibe a página
             mensagem.style.display = 'none';
             detalhes.style.display = 'grid';

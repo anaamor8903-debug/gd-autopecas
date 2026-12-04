@@ -1,25 +1,17 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-
-     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>G&D Autopeças - Finalizar Compra</title>
-
-
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
-
-
-
-
 
 <body>
     <header class="header">
         <div class="logo">G&D <span>AUTOPEÇAS</span></div>
-        <a href="catalogo.html" class="btn-outline">← Voltar ao catálogo</a>
+        <a href="carrinho.html" class="btn-outline">← Voltar ao carrinho</a>
     </header>
 
     <main class="container">
@@ -27,12 +19,10 @@
         <p class="page-subtitle">Revise seus dados e confirme o pedido.</p>
 
         <div class="checkout-steps">
-            <span style="color:#C4FF33;">✓ Produto escolhido</span>
+            <span style="color:#C4FF33;">✓ Produtos escolhidos</span>
             <span><strong>02 Entrega e pagamento</strong></span>
             <span style="color:#888;">03 Confirmação</span>
         </div>
-
-
 
         <form id="checkoutForm">
             <div class="checkout-grid">
@@ -95,11 +85,9 @@
                 <div class="card-box">
                     <h3>Seu pedido</h3><br>
 
-                    <p id="produtoNome">
-                        Carregando produto...
-                    </p>
-
-                    <small id="produtoCodigo"></small>
+                    <div id="listaProdutos">
+                        Carregando produtos...
+                    </div>
 
                     <hr style="margin:16px 0; border:0; border-top:1px solid #EEE;">
 
@@ -132,132 +120,181 @@
 
             </div>
         </form>
-
-
-
-
     </main>
 
+    <script src="assets/js/carrinho.js"></script>
 
-<script>
-    const FRETE = 19.90;
+    <script>
+        const FRETE = 19.90;
 
-    const produtoId = new URLSearchParams(window.location.search).get('id');
+        const parametros = new URLSearchParams(window.location.search);
+        const produtoId = parametros.get('id');
 
-    let produtoSelecionado = null;
-    let valorTotal = 0;
+        let itensParaComprar = [];
+        let valorSubtotal = 0;
 
-    const formulario = document.getElementById('checkoutForm');
-    const mensagem = document.getElementById('mensagemCheckout');
+        const formulario = document.getElementById('checkoutForm');
+        const mensagem = document.getElementById('mensagemCheckout');
+        const botaoConfirmar = formulario.querySelector('button[type="submit"]');
 
-    function formatarMoeda(valor) {
-        return Number(valor).toLocaleString('pt-BR', {
-            style: 'currency',
-            currency: 'BRL'
-        });
-    }
-
-    async function carregarProduto() {
-        try {
-            if (!produtoId) {
-                throw new Error('Produto não informado. Volte ao catálogo e escolha um produto.');
-            }
-
-            const resposta = await fetch('/api/produtos');
-
-            if (!resposta.ok) {
-                throw new Error('Não foi possível consultar os produtos.');
-            }
-
-            const dados = await resposta.json();
-
-            produtoSelecionado = dados.produtos.find(
-                produto => String(produto.id) === String(produtoId)
-            );
-
-            if (!produtoSelecionado) {
-                throw new Error('Produto não encontrado.');
-            }
-
-            valorTotal = Number(produtoSelecionado.preco) + FRETE;
-
-            document.getElementById('produtoNome').textContent =
-                produtoSelecionado.nome;
-
-            document.getElementById('produtoCodigo').textContent =
-                'Código: ' + produtoSelecionado.codigo;
-
-            document.getElementById('produtoPreco').textContent =
-                formatarMoeda(produtoSelecionado.preco);
-
-            document.getElementById('frete').textContent =
-                formatarMoeda(FRETE);
-
-            document.getElementById('totalPedido').textContent =
-                formatarMoeda(valorTotal);
-
-        } catch (erro) {
-            mensagem.textContent = erro.message;
-            mensagem.style.color = 'red';
-            formulario.querySelector('button[type="submit"]').disabled = true;
-        }
-    }
-
-    formulario.addEventListener('submit', async function(event) {
-        event.preventDefault();
-
-        if (!produtoSelecionado) {
-            mensagem.textContent = 'Nenhum produto foi carregado.';
-            mensagem.style.color = 'red';
-            return;
-        }
-
-        const nome = document.getElementById('nome').value.trim();
-        const email = document.getElementById('email').value.trim();
-        const cep = document.getElementById('cep').value.trim();
-        const endereco = document.getElementById('endereco').value.trim();
-        const complemento = document.getElementById('complemento').value.trim();
-        const cidade = document.getElementById('cidade').value.trim();
-
-        const enderecoCompleto = [
-            endereco,
-            complemento,
-            'CEP: ' + cep,
-            cidade
-        ].filter(Boolean).join(', ');
-
-        const pedido = {
-            nome_cliente: nome,
-            email: email,
-            endereco: enderecoCompleto,
-             produto_id: produtoSelecionado.id
-        };
-
-        try {
-            const resposta = await fetch('/api/pedidos', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(pedido)
+        function formatarMoeda(valor) {
+            return Number(valor).toLocaleString('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
             });
+        }
 
-            const resultado = await resposta.json();
+        async function carregarPedido() {
+            try {
+                const resposta = await fetch('/api/produtos');
 
-            if (!resposta.ok) {
-                throw new Error(resultado.erro || 'Erro ao salvar o pedido.');
+                if (!resposta.ok) {
+                    throw new Error('Não foi possível consultar os produtos.');
+                }
+
+                const dados = await resposta.json();
+
+                // Compra direta de um produto
+                if (produtoId) {
+                    const produto = dados.produtos.find(
+                        p => String(p.id) === String(produtoId)
+                    );
+
+                    if (!produto) {
+                        throw new Error('Produto não encontrado.');
+                    }
+
+                    itensParaComprar = [{
+                        produto_id: produto.id,
+                        quantidade: 1
+                    }];
+
+                } else {
+                    // Compra dos produtos do carrinho
+                    const carrinho = obterCarrinho();
+
+                    if (!carrinho.length) {
+                        throw new Error('Seu carrinho está vazio.');
+                    }
+
+                    itensParaComprar = carrinho.map(item => ({
+                        produto_id: Number(item.id),
+                        quantidade: Number(item.quantidade)
+                    }));
+                }
+
+                // Montar a lista com os preços atuais do banco
+                const lista = document.getElementById('listaProdutos');
+
+                lista.innerHTML = '';
+
+                itensParaComprar.forEach(item => {
+                    const produto = dados.produtos.find(
+                        p => Number(p.id) === Number(item.produto_id)
+                    );
+
+                    if (!produto) {
+                        throw new Error('Um produto do pedido não foi encontrado.');
+                    }
+
+                    const preco = Number(produto.preco);
+                    const totalItem = preco * item.quantidade;
+
+                    valorSubtotal += totalItem;
+
+                    const linha = document.createElement('p');
+
+                    linha.style.marginBottom = '12px';
+
+                    linha.textContent =
+                        `${produto.nome} — ${item.quantidade}x — ${formatarMoeda(totalItem)}`;
+
+                    lista.appendChild(linha);
+                });
+
+                document.getElementById('produtoPreco').textContent =
+                    formatarMoeda(valorSubtotal);
+
+                document.getElementById('frete').textContent =
+                    formatarMoeda(FRETE);
+
+                document.getElementById('totalPedido').textContent =
+                    formatarMoeda(valorSubtotal + FRETE);
+
+            } catch (erro) {
+                mensagem.textContent = erro.message;
+                mensagem.style.color = 'red';
+                botaoConfirmar.disabled = true;
+            }
+        }
+
+        formulario.addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            if (!itensParaComprar.length) {
+                mensagem.textContent = 'Nenhum produto foi carregado.';
+                mensagem.style.color = 'red';
+                return;
             }
 
-            window.location.href =
-                'sucesso.html?pedido=' + resultado.pedido_id;
+            const nome = document.getElementById('nome').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const cep = document.getElementById('cep').value.trim();
+            const endereco = document.getElementById('endereco').value.trim();
+            const complemento = document.getElementById('complemento').value.trim();
+            const cidade = document.getElementById('cidade').value.trim();
 
-        } catch (erro) {
-            mensagem.textContent = erro.message;
-            mensagem.style.color = 'red';
-        }
-    });
+            const enderecoCompleto = [
+                endereco,
+                complemento,
+                'CEP: ' + cep,
+                cidade
+            ].filter(Boolean).join(', ');
 
-    carregarProduto();
-</script>
+            const pedido = {
+                nome_cliente: nome,
+                email: email,
+                endereco: enderecoCompleto,
+                itens: itensParaComprar
+            };
+console.log('PEDIDO ENVIADO:', pedido);
+console.log('ITENS PARA COMPRAR:', itensParaComprar);
+            try {
+                botaoConfirmar.disabled = true;
+                botaoConfirmar.textContent = 'Processando pedido...';
+
+                const resposta = await fetch('/api/pedidos', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(pedido)
+                });
+
+                const resultado = await resposta.json();
+
+                if (!resposta.ok) {
+                    throw new Error(resultado.erro || 'Erro ao salvar o pedido.');
+                }
+
+                // Limpar o carrinho somente na compra feita pelo carrinho
+                if (!produtoId) {
+                    localStorage.removeItem('carrinho');
+                }
+
+                window.location.href =
+                    'sucesso.html?pedido=' + resultado.pedido_id;
+
+            } catch (erro) {
+                mensagem.textContent = erro.message;
+                mensagem.style.color = 'red';
+
+                botaoConfirmar.disabled = false;
+                botaoConfirmar.textContent = 'Confirmar pedido →';
+            }
+        });
+
+        carregarPedido();
+    </script>
 </body>
 </html>

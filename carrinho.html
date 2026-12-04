@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Carrinho - G&D Autopeças</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+    <header class="header">
+        <div class="logo">G&D <span>AUTOPEÇAS</span></div>
+        <a href="catalogo.html" class="btn-outline">← Continuar comprando</a>
+    </header>
+
+    <main class="container">
+        <h1 class="page-title">Meu Carrinho</h1>
+        <p class="page-subtitle">Confira seus produtos antes de finalizar a compra.</p>
+
+        <section id="listaCarrinho"></section>
+
+        <section id="resumoCarrinho" style="display:none; margin-top:25px;">
+            <div class="vehicle-banner">
+                <strong>Subtotal:</strong>
+                <span id="subtotalCarrinho">R$ 0,00</span>
+            </div>
+
+            <div class="vehicle-banner">
+                <strong>Frete:</strong>
+                <span id="freteCarrinho">R$ 19,90</span>
+            </div>
+
+            <div class="vehicle-banner">
+                <strong>Total:</strong>
+                <span id="totalCarrinho">R$ 0,00</span>
+            </div>
+
+            <a href="#" id="botaoFinalizar"
+               class="btn-lime"
+               style="display:block; text-align:center; margin-top:20px;">
+                Finalizar compra →
+            </a>
+        </section>
+    </main>
+
+    <script src="assets/js/carrinho.js"></script>
+
+    <script>
+    const FRETE = 19.90;
+
+    function formatarPreco(valor) {
+        return Number(valor).toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL'
+        });
+    }
+
+    function atualizarCarrinho() {
+        const carrinho = obterCarrinho();
+        const lista = document.getElementById('listaCarrinho');
+        const resumo = document.getElementById('resumoCarrinho');
+
+        lista.innerHTML = '';
+
+        if (carrinho.length === 0) {
+            lista.innerHTML = '<p>Seu carrinho está vazio.</p>';
+            resumo.style.display = 'none';
+            return;
+        }
+
+        let subtotal = 0;
+
+        carrinho.forEach(produto => {
+            const quantidade = Number(produto.quantidade);
+            const totalProduto = Number(produto.preco) * quantidade;
+
+            subtotal += totalProduto;
+
+            const item = document.createElement('div');
+
+            item.style.display = 'flex';
+            item.style.alignItems = 'center';
+            item.style.justifyContent = 'space-between';
+            item.style.flexWrap = 'wrap';
+            item.style.gap = '15px';
+            item.style.padding = '15px';
+            item.style.marginBottom = '12px';
+            item.style.border = '1px solid #ddd';
+            item.style.borderRadius = '8px';
+
+            const informacoes = document.createElement('div');
+
+            const nome = document.createElement('strong');
+            nome.textContent = produto.nome;
+
+            const preco = document.createElement('p');
+            preco.textContent = formatarPreco(produto.preco);
+
+            informacoes.appendChild(nome);
+            informacoes.appendChild(preco);
+
+            const controles = document.createElement('div');
+
+            const menos = document.createElement('button');
+            menos.textContent = '−';
+            menos.className = 'btn-dark';
+
+            menos.addEventListener('click', () => {
+                alterarQuantidade(produto.id, quantidade - 1);
+                atualizarCarrinho();
+            });
+
+            const quantidadeTexto = document.createElement('span');
+            quantidadeTexto.textContent = ` ${quantidade} `;
+            quantidadeTexto.style.margin = '0 10px';
+
+            const mais = document.createElement('button');
+            mais.textContent = '+';
+            mais.className = 'btn-dark';
+
+            mais.addEventListener('click', () => {
+                alterarQuantidade(produto.id, quantidade + 1);
+                atualizarCarrinho();
+            });
+
+            const remover = document.createElement('button');
+            remover.textContent = 'Remover';
+            remover.className = 'btn-outline';
+            remover.style.marginLeft = '10px';
+
+            remover.addEventListener('click', () => {
+                removerDoCarrinho(produto.id);
+                atualizarCarrinho();
+            });
+
+            controles.appendChild(menos);
+            controles.appendChild(quantidadeTexto);
+            controles.appendChild(mais);
+            controles.appendChild(remover);
+
+            const total = document.createElement('strong');
+            total.textContent = formatarPreco(totalProduto);
+
+            item.appendChild(informacoes);
+            item.appendChild(controles);
+            item.appendChild(total);
+
+            lista.appendChild(item);
+        });
+
+        document.getElementById('subtotalCarrinho').textContent =
+            formatarPreco(subtotal);
+
+        document.getElementById('freteCarrinho').textContent =
+            formatarPreco(FRETE);
+
+        document.getElementById('totalCarrinho').textContent =
+            formatarPreco(subtotal + FRETE);
+
+        resumo.style.display = 'block';
+
+        document.getElementById('botaoFinalizar').href =
+            'checkout.html?origem=carrinho';
+    }
+
+    atualizarCarrinho();
+    </script>
+
+</body>
+</html>
